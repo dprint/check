@@ -3,7 +3,7 @@ import $ from "@david/dax";
 import { concat, defineMatrix, expr, hashFiles, isLinting, job, step, workflow } from "@david/gagen";
 
 const matrix = defineMatrix({
-  os: ["ubuntu-latest", "macOS-latest", "windows-latest"],
+  os: ["ubuntu-latest", "macos-latest", "windows-latest"],
 });
 
 // a copy of dprint.json with a comment unique to this run, so the cache jobs
