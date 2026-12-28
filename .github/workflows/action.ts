@@ -231,11 +231,14 @@ const install = step({
   run: [
     `bin_dir="$HOME/.dprint/bin"`,
     `mkdir -p "$bin_dir"`,
-    `unzip -o -q "$ZIP" -d "$bin_dir"`,
-    `chmod +x "$bin_dir"/dprint*`,
     `if [ "$RUNNER_OS" = "Windows" ]; then`,
-    `  cygpath -w "$bin_dir" >> "$GITHUB_PATH"`,
+    `  win_bin_dir=$(cygpath -w "$bin_dir")`,
+    `  # git for windows doesn't always include unzip and its tar is gnu tar, so use windows' bsdtar`,
+    `  "$(cygpath -u "\${SYSTEMROOT:-\${SystemRoot:-C:/Windows}}")/System32/tar.exe" -xf "$(cygpath -w "$ZIP")" -C "$win_bin_dir"`,
+    `  echo "$win_bin_dir" >> "$GITHUB_PATH"`,
     `else`,
+    `  unzip -o -q "$ZIP" -d "$bin_dir"`,
+    `  chmod +x "$bin_dir"/dprint*`,
     `  echo "$bin_dir" >> "$GITHUB_PATH"`,
     `fi`,
     `version=$("$bin_dir/dprint" --version | cut -d ' ' -f 2)`,
@@ -376,7 +379,9 @@ const check = step({
 const hashCacheAfter = step({
   name: "Check if dprint cache changed",
   id: "cache-after",
-  if: conditions.status.always().and(cacheEnabled),
+  if: conditions.status.always()
+    .and(cacheEnabled)
+    .and(hashCacheBefore.outputs.hash.notEquals("")),
   env: {
     HASH_BEFORE: hashCacheBefore.outputs.hash,
     CACHE_SAVE: inputs["cache-save"],
